@@ -24,6 +24,10 @@ jobs:
           node-version: 20
           cache: pnpm
       - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: acceptance
+          cache-on-failure: true
       - run: pnpm install
       # Synthesis families, pattern presets, DSP contracts and WAV delivery
       # regressions that used to run inside boost.rs; they exercise this
