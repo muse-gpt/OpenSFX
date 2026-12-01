@@ -1,0 +1,18 @@
+[package]
+name = "opensfx-acceptance"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish = false
+description = "OpenSFX acceptance: synthesis families, patterns, DSP contracts and WAV delivery regressions owned by this product"
+
+[dev-dependencies]
+media-synthesis = { workspace = true }
+media-dsp = { workspace = true }
+media-codec = { workspace = true }
+media-render = { workspace = true, default-features = false, features = ["sfx-export"] }
+media-types = { workspace = true }
+serde_json = { workspace = true }
