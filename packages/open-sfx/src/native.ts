@@ -6,8 +6,6 @@
  */
 import { createRequire } from 'node:module';
 import os from 'node:os';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import type { Family } from './index.js';
 
 const require = createRequire(import.meta.url);
@@ -60,9 +58,7 @@ export function platformKey(platform = process.platform, arch = process.arch): P
 function candidates(key: PlatformKey): string[] {
     const override = process.env.OPEN_SFX_NATIVE;
     const scoped = `@wae/open-sfx-${key}`;
-    const here = path.dirname(fileURLToPath(import.meta.url));
-    const local = path.resolve(here, '..', '..', `open-sfx-${key}`);
-    const packages = [scoped, local];
+    const packages = [scoped];
     return override ? [override, ...packages] : packages;
 }
 
