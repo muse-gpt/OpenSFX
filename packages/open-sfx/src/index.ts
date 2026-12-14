@@ -25,6 +25,11 @@ export type Family =
     | 'stylus';
 
 export interface SfxSpec {
+    /** Listener-space trajectory. Starts at zero seconds, overrides pan,
+     *  interpolates between positions, then holds. Distance is in metres. */
+    path?: Array<{ at: number; pan: number; distance: number }>;
+    /** Stylus-only gains (0–1). Omitted components are at unity. */
+    layers?: { contact?: number; rebound?: number; surface?: number };
     family: Family;
     /** Length in seconds; must be at least 0.01. */
     duration: number;

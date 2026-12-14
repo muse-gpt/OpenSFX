@@ -5,6 +5,55 @@
 use media_synthesis::*;
 
 #[test]
+fn stylus_components_reconstruct_the_original_and_bounce_starts_late() {
+    use media_synthesis::spec::StylusLayers;
+    let mut s = SfxSpec::new(Family::Stylus, 0.4).with(31, 0.82, 0.6);
+    let full = render(&s, 48000.0).unwrap();
+    let mut layer = |contact, rebound, surface| {
+        s.layers = Some(StylusLayers { contact, rebound, surface });
+        render(&s, 48000.0).unwrap()
+    };
+    let hit = layer(1.0, 0.0, 0.0);
+    let bounce = layer(0.0, 1.0, 0.0);
+    let texture = layer(0.0, 0.0, 1.0);
+    assert!(bounce[..1728].iter().all(|x| x[0] == 0.0));
+    assert!(bounce[1729..].iter().any(|x| x[0].abs() > 0.01));
+    assert!(texture[5000..].iter().any(|x| x[0].abs() > 0.001));
+    for i in 0..full.len() {
+        for c in 0..2 {
+            assert!((hit[i][c] + bounce[i][c] + texture[i][c] - full[i][c]).abs() < 1e-6);
+        }
+    }
+}
+
+#[test]
+fn moving_wing_crosses_the_listener_and_distance_changes_normalized_detail() {
+    use media_synthesis::spec::SoundPosition;
+    let mut s = SfxSpec::new(Family::Wing, 1.0).with(47, 1.0, 0.85);
+    let near = SoundPosition { at: 0.0, pan: 0.0, distance: 1.0 };
+    let detail = |x: &[[f32; 2]]| {
+        let mono = |frame: [f32; 2]| frame[0] + frame[1];
+        x.windows(2).map(|p| (mono(p[1]) - mono(p[0])).powi(2)).sum::<f32>()
+            / x.iter().map(|p| mono(*p).powi(2)).sum::<f32>()
+    };
+    let reference = render(&s, 44100.0).unwrap();
+    s.path = vec![near];
+    assert_eq!(render(&s, 44100.0).unwrap(), reference);
+    s.path[0].distance = 20.0;
+    assert!(detail(&render(&s, 44100.0).unwrap()) < 0.55 * detail(&reference));
+    s.path = vec![SoundPosition { pan: -1.0, ..near }, SoundPosition { at: 1.0, pan: 1.0, ..near }];
+    let pass = render(&s, 44100.0).unwrap();
+    let power = |frames: &[[f32; 2]], channel: usize| frames.iter().map(|x| x[channel].powi(2)).sum::<f32>();
+    assert!(power(&pass[..15435], 0) > power(&pass[..15435], 1) * 2.0);
+    assert!(power(&pass[28665..], 1) > power(&pass[28665..], 0) * 2.0);
+    s.path[1].at = 0.0;
+    assert!(render(&s, 44100.0).is_err());
+    s.path[1].at = 0.5;
+    s.path[1].distance = -1.0;
+    assert!(render(&s, 44100.0).is_err());
+}
+
+#[test]
 fn foley_keeps_deterministic_material_and_distance_cues() {
     let render_voice = |family, seed| render(&SfxSpec::new(family, 0.75).with(seed, 1.0, 0.6), 48_000.0).unwrap();
     for family in [Family::Wing, Family::Flock, Family::ValleyWind, Family::Stylus] {
