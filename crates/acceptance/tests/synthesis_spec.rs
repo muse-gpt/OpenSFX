@@ -6,8 +6,10 @@ use media_synthesis::*;
 
 
     use media_synthesis::spec::{DEFAULT_SEED, MIN_DURATION, MIN_PITCH};
-    const ALL_FAMILIES: [Family; 8] =
-        [Family::Whoosh, Family::Impact, Family::Riser, Family::Tick, Family::Glitch, Family::Sub, Family::Ambience, Family::Sparkle];
+    const ALL_FAMILIES: [Family; 12] = [
+        Family::Whoosh, Family::Impact, Family::Riser, Family::Tick, Family::Glitch, Family::Sub, Family::Ambience, Family::Sparkle,
+        Family::Wing, Family::Flock, Family::ValleyWind, Family::Stylus,
+    ];
 
     #[test]
     fn family_names_round_trip_through_parse() {

@@ -18,7 +18,11 @@ export type Family =
     | 'glitch'
     | 'sub'
     | 'ambience'
-    | 'sparkle';
+    | 'sparkle'
+    | 'wing'
+    | 'flock'
+    | 'valley-wind'
+    | 'stylus';
 
 export interface SfxSpec {
     family: Family;

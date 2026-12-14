@@ -4,6 +4,25 @@
 
 use media_synthesis::*;
 
+#[test]
+fn foley_keeps_deterministic_material_and_distance_cues() {
+    let render_voice = |family, seed| render(&SfxSpec::new(family, 0.75).with(seed, 1.0, 0.6), 48_000.0).unwrap();
+    for family in [Family::Wing, Family::Flock, Family::ValleyWind, Family::Stylus] {
+        let take = render_voice(family, 11);
+        assert_eq!(take.len(), 36_000);
+        assert!(take.iter().flatten().all(|v| v.is_finite()));
+        assert!(take.iter().any(|p| p[0].abs() > 0.005));
+        assert_eq!(take, render_voice(family, 11));
+        assert_ne!(take, render_voice(family, 13));
+    }
+    let detail = |family| {
+        let x = render_voice(family, 11);
+        let changes: f32 = x.windows(2).map(|p| (p[1][0] - p[0][0]).powi(2)).sum();
+        changes / x.iter().map(|p| p[0].powi(2)).sum::<f32>()
+    };
+    assert!(detail(Family::Flock) < detail(Family::Wing));
+}
+
 
     use media_dsp::Rng;
     use media_synthesis::spec::{PRESETS, preset};
