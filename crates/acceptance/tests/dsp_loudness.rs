@@ -36,7 +36,7 @@ use media_dsp::*;
         // interpolated peak must be higher than the sample peak.
         let samples: Vec<f32> = (0..64).map(|index| (std::f32::consts::TAU * 11.0 * index as f32 / 64.0).sin() * 0.8).collect();
         let sample_peak = samples.iter().fold(0.0f32, |peak, sample| peak.max(sample.abs()));
-        let true_peak = 10f32.powf(true_peak_db(&samples) / 20.0);
+        let true_peak = 10f32.powf(true_peak_db(&samples, 1) / 20.0);
         assert!(true_peak >= sample_peak - 1e-6);
     }
 

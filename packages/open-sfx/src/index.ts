@@ -94,7 +94,12 @@ export type Instrument =
     | 'bell'
     | 'marimba'
     | 'keys'
-    | 'strings';
+    | 'strings'
+    | 'bowed-section'
+    | 'bronze-bell'
+    | 'membrane-kick'
+    | 'glide-bass'
+    | 'finger-pluck';
 
 /** One instrument hit; `note` is a MIDI number (A4 = 69). */
 export interface InstrumentSpec {

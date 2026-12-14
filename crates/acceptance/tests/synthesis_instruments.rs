@@ -46,7 +46,7 @@ use media_synthesis::*;
 
     #[test]
     fn same_spec_and_seed_reproduces_byte_identically() {
-        for instrument in [Instrument::Kick, Instrument::Snare, Instrument::Pluck, Instrument::Pad] {
+        for instrument in Instrument::ALL {
             let spec = InstrumentSpec::new(instrument, 57);
             let a = render_instrument(&spec, 48_000.0).expect("a");
             let b = render_instrument(&spec, 48_000.0).expect("b");
