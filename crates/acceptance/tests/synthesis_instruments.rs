@@ -4,6 +4,35 @@
 
 use media_synthesis::*;
 
+#[test]
+fn portamento_holds_the_scored_pitch_and_obeys_the_arrival_time() {
+    // Count rising zero crossings on two plateaus and a logarithmic glide.
+    for rate in [44100, 48000] {
+        let mut s = InstrumentSpec::new(Instrument::GlideBass, 45);
+        s.duration = 1.0;
+        let targets = [
+            ExpressionPoint { at: 0.3, note: 45.0, pressure: 1.0 },
+            ExpressionPoint { at: 0.5, note: 57.0, pressure: 0.8 },
+        ];
+        let audio = render_stroke(&s, &targets, rate as f32).unwrap();
+        for (start, expected) in [(1, 22), (3, 32), (5, 44)] {
+            let cycles = audio[rate * start / 10..rate * (start + 2) / 10].windows(2)
+                .filter(|pair| pair[0][0] < 0.0 && pair[1][0] >= 0.0).count();
+            assert!(cycles.abs_diff(expected) <= 1, "{start}: {cycles} cycles");
+        }
+        assert!(render_stroke(&s, &[targets[1], targets[0]], rate as f32).is_err());
+        for bad in [
+            ExpressionPoint { at: 1.1, ..targets[0] },
+            ExpressionPoint { pressure: f32::NAN, ..targets[0] },
+            ExpressionPoint { note: 109.0, ..targets[0] },
+        ] {
+            assert!(render_stroke(&s, &[bad], rate as f32).is_err());
+        }
+        s.instrument = Instrument::Kick;
+        assert!(render_stroke(&s, &targets, rate as f32).is_err());
+    }
+}
+
 
     #[cfg(windows)]
     fn fnv1a64(bytes: &[u8]) -> u64 {

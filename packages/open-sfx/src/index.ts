@@ -108,6 +108,9 @@ export type Instrument =
 /** One instrument hit; `note` is a MIDI number (A4 = 69). */
 export interface InstrumentSpec {
     instrument: Instrument;
+    /** Bowed section or glide bass. Seconds from onset, absolute MIDI pitch,
+     *  relative pressure (0–1, default 1). Linear between targets, then held. */
+    expression?: Array<{ at: number; note: number; pressure?: number }>;
     duration: number;
     note?: number;
     seed?: number;

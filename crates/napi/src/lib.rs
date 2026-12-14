@@ -85,11 +85,20 @@ fn render_instrument(ctx: CallContext) -> Result<JsValue> {
         .copied()
         .ok_or_else(|| Error::new("renderInstrument requires an options object"))?;
     let out = arg.get_named("out")?.as_string()?;
+    let mut expression = Vec::new();
     let spec = match (optional_string(&arg, "preset")?, optional_string(&arg, "spec")?) {
         (Some(name), None) => instrument_preset(&name).ok_or_else(|| {
             map_domain_error(media_types::Error::invalid_input(format!("unknown instrument preset: {name}")))
         })?,
-        (None, Some(json)) => serde_json::from_value::<InstrumentSpec>(domain_value(&json)?).map_err(|e| map_domain_error(media_types::Error::invalid_input(format!("spec: {e}"))))?,
+        (None, Some(json)) => {
+            let mut value = domain_value(&json)?;
+            if let Some(points) = value.as_object_mut().and_then(|object| object.remove("expression")) {
+                expression = serde_json::from_value(points)
+                    .map_err(|e| map_domain_error(media_types::Error::invalid_input(format!("expression: {e}"))))?;
+            }
+            serde_json::from_value::<InstrumentSpec>(value)
+                .map_err(|e| map_domain_error(media_types::Error::invalid_input(format!("spec: {e}"))))?
+        }
         (Some(_), Some(_)) => {
             return Err(map_domain_error(media_types::Error::invalid_input(
                 "provide either preset or spec, not both",
@@ -102,7 +111,7 @@ fn render_instrument(ctx: CallContext) -> Result<JsValue> {
         }
     };
     prepare_parent(&out)?;
-    media_render::write_instrument(&spec, &out, SAMPLE_RATE).map_err(map_domain_error)?;
+    media_render::music::write_stroke(&spec, &expression, &out, SAMPLE_RATE).map_err(map_domain_error)?;
     let written = read_back(&out)?;
     json_to_js(
         ctx.env(),
