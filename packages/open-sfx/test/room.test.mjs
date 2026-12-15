@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { renderSfx } from '../dist/index.js';
 
 /** Renders one impact and returns the WAV bytes. */
-function take(dir: string, name: string, room?: { size?: number; damp?: number }): Buffer {
+function take(dir, name, room) {
     const out = join(dir, `${name}.wav`);
     renderSfx({ family: 'impact', duration: 0.4, seed: 7, ...(room === undefined ? {} : { room }) }, out);
     return readFileSync(out);
