@@ -17,8 +17,8 @@
 #![deny(missing_docs)]
 
 use media_synthesis::{
-    DrumPattern, Family, Instrument, InstrumentSpec, PhraseNote, instrument_preset, instrument_preset_names, pattern_preset,
-    pattern_preset_names, preset, preset_names, SfxSpec,
+    DrumPattern, Family, Instrument, InstrumentSpec, PhraseNote, SfxMix, SfxSpec, instrument_preset, instrument_preset_names,
+    pattern_preset, pattern_preset_names, preset, preset_names,
 };
 use media_types::SAMPLE_RATE;
 use wae::{CallContext, Env, Error, JsValue, Result, function, register_module};
@@ -308,6 +308,44 @@ fn render_sfx(ctx: CallContext) -> Result<JsValue> {
     json_to_js(ctx.env(), &value)
 }
 
+/// Renders a layered mix into a WAV file.
+///
+/// Argument: `{ out: string, spec: string }` — spec JSON is the upstream
+/// `SfxMix` shape with JS-style camelCase keys, `{ events: [{ at?, family,
+/// duration, ... }] }`, where every event is a full sound-effect spec plus its
+/// own offset in seconds. Layers are summed at their offsets in declaration
+/// order and clamped once at the end, so the same declaration always writes the
+/// same bytes. A negative or non-finite offset, more than 256 events, a mix
+/// longer than 600 seconds or an invalid inner spec rejects with the stable
+/// `invalid_input:` prefix instead of being clamped or trimmed.
+#[function(js_name = "renderMix")]
+fn render_mix(ctx: CallContext) -> Result<JsValue> {
+    let arg = ctx
+        .args()
+        .first()
+        .copied()
+        .ok_or_else(|| Error::new("renderMix requires an options object"))?;
+    let out = arg.get_named("out")?.as_string()?;
+    let json = optional_string(&arg, "spec")?.ok_or_else(|| {
+        map_domain_error(media_types::Error::invalid_input("renderMix requires a spec JSON"))
+    })?;
+    let mix: SfxMix = serde_json::from_value(domain_value(&json)?)
+        .map_err(|e| map_domain_error(media_types::Error::invalid_input(format!("mix: {e}"))))?;
+    prepare_parent(&out)?;
+    media_render::write_sfx_mix(&mix, &out, SAMPLE_RATE).map_err(map_domain_error)?;
+    let written = read_back(&out)?;
+    json_to_js(
+        ctx.env(),
+        &serde_json::json!({
+            "out": out,
+            "bytes": written.len() as u64,
+            "fingerprint": fnv1a(&written),
+            "events": mix.events.len(),
+            "seconds": mix.duration_seconds(),
+        }),
+    )
+}
+
 /// Resolves exactly one of `preset` / `spec` into an upstream [`SfxSpec`].
 ///
 /// Preset lookup and JSON deserialization are the authoritative entries; this
@@ -422,6 +460,7 @@ register_module![
     list_instrument_presets,
     list_patterns,
     render_sfx,
+    render_mix,
     render_instrument,
     render_phrase,
     render_pattern

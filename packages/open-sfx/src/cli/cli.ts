@@ -6,6 +6,7 @@ import { createCli } from '@wae/commander';
 import { registerInstrumentCommand } from './commands/instrument-cmd.js';
 import { registerInstrumentsCommand } from './commands/instruments-cmd.js';
 import { registerListCommand } from './commands/list-cmd.js';
+import { registerMixCommand } from './commands/mix-cmd.js';
 import { registerPackCommand } from './commands/pack-cmd.js';
 import { registerPatternCommand } from './commands/pattern-cmd.js';
 import { registerPatternsCommand } from './commands/patterns-cmd.js';
@@ -25,6 +26,7 @@ export function buildSfxCli() {
 
     registerListCommand(cli);
     registerRenderCommand(cli);
+    registerMixCommand(cli);
     registerPackCommand(cli);
     registerInstrumentsCommand(cli);
     registerInstrumentCommand(cli);

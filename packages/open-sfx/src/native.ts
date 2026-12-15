@@ -42,6 +42,16 @@ export interface RenderPatternResult {
     seconds: number;
 }
 
+export interface RenderMixResult {
+    out: string;
+    bytes: number;
+    fingerprint: string;
+    /** Number of layers summed, in declaration order. */
+    events: number;
+    /** Length of the mix in seconds, set by the last layer to end. */
+    seconds: number;
+}
+
 export interface NativeBinding {
     version(): string;
     listPresets(): string[];
@@ -50,6 +60,7 @@ export interface NativeBinding {
     listInstrumentPresets(): string[];
     listPatterns(): string[];
     renderSfx(options: { preset?: string; spec?: string; out: string }): RenderSfxResult;
+    renderMix(options: { spec: string; out: string }): RenderMixResult;
     renderInstrument(options: { preset?: string; spec?: string; out: string }): RenderInstrumentResult;
     renderPhrase(options: { spec: string; out: string }): RenderPhraseResult;
     renderPattern(options: { preset?: string; spec?: string; out: string }): RenderPatternResult;

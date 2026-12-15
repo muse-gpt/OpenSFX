@@ -36,6 +36,7 @@ export interface Emittable {
     instrument?: string;
     bpm?: number;
     seconds?: number;
+    events?: number;
 }
 
 /** Prints the result, or the stable `invalid_input:`/`io:` message on failure. */
@@ -66,6 +67,9 @@ function describe(result: Emittable): string {
     }
     if (result.bpm !== undefined && result.seconds !== undefined) {
         return ` (${result.bpm} BPM, ${result.seconds.toFixed(2)}s)`;
+    }
+    if (result.events !== undefined && result.seconds !== undefined) {
+        return ` (${result.events} layers, ${result.seconds.toFixed(2)}s)`;
     }
     return '';
 }

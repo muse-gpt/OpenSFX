@@ -84,6 +84,48 @@ export function listPresets(): string[] {
     return native.listPresets();
 }
 
+/** One layer of a designed sound: a full spec plus where it starts. */
+export interface SfxMixEvent extends SfxSpec {
+    /** Offset from the mix start in seconds, default 0. */
+    at?: number;
+}
+
+/**
+ * A designed sound: several layers summed onto one track.
+ *
+ * This is the sound-design composite, not a mixer — layers carry their own
+ * pan, path and room inside each spec, and there are no tracks, buses or
+ * sidechains. Each layer is placed at its own offset and the sum runs in
+ * declaration order.
+ */
+export interface SfxMix {
+    events: SfxMixEvent[];
+}
+
+export interface RenderedMix {
+    out: string;
+    bytes: number;
+    /** FNV-1a of the written WAV bytes; equal declarations produce equal ids. */
+    fingerprint: string;
+    /** Number of layers summed. */
+    events: number;
+    /** Length in seconds, set by the last layer to end. */
+    seconds: number;
+}
+
+/**
+ * Renders a layered mix into a WAV at `out`.
+ *
+ * Layers are summed at their offsets in declaration order and clamped once at
+ * the end, so the same declaration always writes the same bytes. A negative or
+ * non-finite offset, more than 256 layers, a mix longer than 600 seconds or an
+ * invalid layer throws with an `invalid_input:`-prefixed error instead of being
+ * clamped, trimmed or silently dropped.
+ */
+export function renderMix(mix: SfxMix, out: string): RenderedMix {
+    return native.renderMix({ spec: JSON.stringify(mix), out });
+}
+
 /** Native library version, used by hosts to verify the binary. */
 export function nativeVersion(): string {
     return native.version();
