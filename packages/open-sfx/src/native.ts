@@ -26,6 +26,14 @@ export interface RenderInstrumentResult {
     instrument: string;
 }
 
+export interface RenderPhraseResult {
+    out: string;
+    bytes: number;
+    fingerprint: string;
+    instrument: string;
+    notes: number;
+}
+
 export interface RenderPatternResult {
     out: string;
     bytes: number;
@@ -43,6 +51,7 @@ export interface NativeBinding {
     listPatterns(): string[];
     renderSfx(options: { preset?: string; spec?: string; out: string }): RenderSfxResult;
     renderInstrument(options: { preset?: string; spec?: string; out: string }): RenderInstrumentResult;
+    renderPhrase(options: { spec: string; out: string }): RenderPhraseResult;
     renderPattern(options: { preset?: string; spec?: string; out: string }): RenderPatternResult;
 }
 

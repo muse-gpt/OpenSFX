@@ -172,6 +172,46 @@ export function renderInstrumentPreset(preset: string, out: string): RenderedIns
     return native.renderInstrument({ preset, out });
 }
 
+/** How a note starts inside a phrase. The first note must retrigger. */
+export type Articulation = 'retrigger' | 'legato' | 'bow-change';
+
+/** One note of a phrase. Times are seconds from the phrase start. */
+export interface PhraseNote {
+    at: number;
+    /** Sounding length in seconds; the release tail is added on top. */
+    duration: number;
+    /** MIDI note number. */
+    note: number;
+    /** Strike gain 0–1, also drives brightness. */
+    velocity?: number;
+    articulation?: Articulation;
+    /** Glide-in seconds, applied by the legato classes only. */
+    glide?: number;
+}
+
+/** One performed phrase: cross-note legato and bow changes on a sustaining instrument. */
+export interface PhraseSpec {
+    instrument: Instrument;
+    /** Deterministic noise seed, default 1. */
+    seed?: number;
+    notes: PhraseNote[];
+}
+
+export interface RenderedPhrase {
+    out: string;
+    bytes: number;
+    /** FNV-1a of the written WAV bytes; equal specs and seeds produce equal ids. */
+    fingerprint: string;
+    instrument: string;
+    notes: number;
+}
+
+/** Renders one phrase spec into a WAV at `out`. Instruments that cannot
+ *  sustain reject the legato classes explicitly. */
+export function renderPhrase(spec: PhraseSpec, out: string): RenderedPhrase {
+    return native.renderPhrase({ spec: JSON.stringify(spec), out });
+}
+
 /** Renders one groove spec into a WAV at `out`. */
 export function renderPattern(spec: DrumPattern, out: string): RenderedPattern {
     return native.renderPattern({ spec: JSON.stringify(spec), out });

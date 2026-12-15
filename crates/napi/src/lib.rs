@@ -17,7 +17,7 @@
 #![deny(missing_docs)]
 
 use media_synthesis::{
-    DrumPattern, Family, Instrument, InstrumentSpec, instrument_preset, instrument_preset_names, pattern_preset,
+    DrumPattern, Family, Instrument, InstrumentSpec, PhraseNote, instrument_preset, instrument_preset_names, pattern_preset,
     pattern_preset_names, preset, preset_names, SfxSpec,
 };
 use media_types::SAMPLE_RATE;
@@ -174,6 +174,71 @@ fn render_pattern(ctx: CallContext) -> Result<JsValue> {
             "fingerprint": fnv1a(&written),
             "bpm": pattern.bpm,
             "seconds": pattern.duration_seconds(),
+        }),
+    )
+}
+
+/// JS authoring shape of one phrase render request. The note fields already
+/// use the upstream lowercase spelling, so the wrapper is unpacked here by
+/// hand instead of pulling a derive dependency into the thin binding.
+struct PhraseRequest {
+    instrument: Instrument,
+    seed: u32,
+    notes: Vec<PhraseNote>,
+}
+
+fn read_phrase_request(value: serde_json::Value) -> Result<PhraseRequest> {
+    let reject = |reason: String| map_domain_error(media_types::Error::invalid_input(format!("spec: {reason}")));
+    let mut object = match value {
+        serde_json::Value::Object(object) => object,
+        _ => return Err(reject("expected an object".into())),
+    };
+    let instrument: Instrument = serde_json::from_value(object.remove("instrument").ok_or_else(|| reject("instrument is required".into()))?)
+        .map_err(|e| reject(e.to_string()))?;
+    let seed = match object.remove("seed") {
+        Some(serde_json::Value::Number(number)) => number.as_u64().map(|value| value as u32).ok_or_else(|| reject("seed must be an integer".into()))?,
+        Some(_) => return Err(reject("seed must be a number".into())),
+        None => 1,
+    };
+    let notes: Vec<PhraseNote> = serde_json::from_value(object.remove("notes").ok_or_else(|| reject("notes are required".into()))?)
+        .map_err(|e| reject(e.to_string()))?;
+    if let Some(unknown) = object.keys().next() {
+        return Err(reject(format!("unknown field `{unknown}`")));
+    }
+    Ok(PhraseRequest { instrument, seed, notes })
+}
+
+/// Renders one performed phrase (cross-note legato and bow changes) into a WAV.
+///
+/// Argument: `{ out: string, spec: string }` — spec JSON with JS-style
+/// camelCase keys: `{ instrument, seed?, notes: [{ at, duration, note,
+/// velocity?, articulation?, glide? }] }`. `articulation` is `retrigger`
+/// (default), `legato` or `bow-change`; the first note must retrigger, and an
+/// instrument that cannot sustain rejects the legato classes explicitly
+/// instead of silently degenerating into separate hits.
+#[function(js_name = "renderPhrase")]
+fn render_phrase(ctx: CallContext) -> Result<JsValue> {
+    let arg = ctx
+        .args()
+        .first()
+        .copied()
+        .ok_or_else(|| Error::new("renderPhrase requires an options object"))?;
+    let out = arg.get_named("out")?.as_string()?;
+    let json = optional_string(&arg, "spec")?.ok_or_else(|| {
+        map_domain_error(media_types::Error::invalid_input("renderPhrase requires a spec JSON"))
+    })?;
+    let request = read_phrase_request(domain_value(&json)?)?;
+    prepare_parent(&out)?;
+    media_render::write_phrase(request.instrument, request.seed, &request.notes, &out, SAMPLE_RATE).map_err(map_domain_error)?;
+    let written = read_back(&out)?;
+    json_to_js(
+        ctx.env(),
+        &serde_json::json!({
+            "out": out,
+            "bytes": written.len() as u64,
+            "fingerprint": fnv1a(&written),
+            "instrument": request.instrument.as_str(),
+            "notes": request.notes.len(),
         }),
     )
 }
@@ -358,5 +423,6 @@ register_module![
     list_patterns,
     render_sfx,
     render_instrument,
+    render_phrase,
     render_pattern
 ];
