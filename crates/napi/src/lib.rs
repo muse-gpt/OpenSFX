@@ -17,7 +17,7 @@
 #![deny(missing_docs)]
 
 use media_synthesis::{
-    DrumPattern, Instrument, InstrumentSpec, instrument_preset, instrument_preset_names, pattern_preset,
+    DrumPattern, Family, Instrument, InstrumentSpec, instrument_preset, instrument_preset_names, pattern_preset,
     pattern_preset_names, preset, preset_names, SfxSpec,
 };
 use media_types::SAMPLE_RATE;
@@ -46,6 +46,17 @@ fn list_instruments(ctx: CallContext) -> Result<JsValue> {
     let array = ctx.env().array_with_length(Instrument::ALL.len())?;
     for (index, instrument) in Instrument::ALL.iter().enumerate() {
         array.set_element(index as u32, ctx.env().string(instrument.as_str())?)?;
+    }
+    Ok(array)
+}
+
+/// Every sound-effect family name, in upstream contract order. Hosts list
+/// capabilities from this single source instead of a hand-copied array.
+#[function(js_name = "listFamilies")]
+fn list_families(ctx: CallContext) -> Result<JsValue> {
+    let array = ctx.env().array_with_length(Family::ALL.len())?;
+    for (index, family) in Family::ALL.iter().enumerate() {
+        array.set_element(index as u32, ctx.env().string(family.as_str())?)?;
     }
     Ok(array)
 }
@@ -342,6 +353,7 @@ register_module![
     version,
     list_presets,
     list_instruments,
+    list_families,
     list_instrument_presets,
     list_patterns,
     render_sfx,

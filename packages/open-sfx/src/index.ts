@@ -187,6 +187,12 @@ export function listInstruments(): string[] {
     return native.listInstruments();
 }
 
+/** Every sound-effect family, in upstream contract order. The list is read
+ *  from the native core, so it cannot drift from the parseable names. */
+export function listFamilies(): Family[] {
+    return native.listFamilies() as Family[];
+}
+
 /** Every shipped instrument preset name. */
 export function listInstrumentPresets(): string[] {
     return native.listInstrumentPresets();

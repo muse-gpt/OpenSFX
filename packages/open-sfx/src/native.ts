@@ -38,6 +38,7 @@ export interface NativeBinding {
     version(): string;
     listPresets(): string[];
     listInstruments(): string[];
+    listFamilies(): string[];
     listInstrumentPresets(): string[];
     listPatterns(): string[];
     renderSfx(options: { preset?: string; spec?: string; out: string }): RenderSfxResult;
