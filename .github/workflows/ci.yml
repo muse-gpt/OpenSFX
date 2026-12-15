@@ -34,5 +34,8 @@ jobs:
       # product's pinned public surface.
       - run: cargo test -p opensfx-acceptance
       - run: pnpm run build
+      # The room is the newest parameter of the spec contract: its bytes and its
+      # refusal path gate the author surface on every host.
+      - run: node --test packages/open-sfx/test/room.test.ts
       - run: pnpm run verify
       - run: node packages/open-sfx/dist/cli/main.js verify --json

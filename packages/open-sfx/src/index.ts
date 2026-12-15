@@ -30,6 +30,10 @@ export interface SfxSpec {
     path?: Array<{ at: number; pan: number; distance: number }>;
     /** Stylus-only gains (0–1). Omitted components are at unity. */
     layers?: { contact?: number; rebound?: number; surface?: number };
+    /** Room the source stands in. Omitted keeps the legacy direct-plus-fixed
+     *  reflection waveform; declared, three early reflections follow the
+     *  geometry of `size` (0–1) and `damp` (0–1, 1 is fully absorbing). */
+    room?: { size?: number; damp?: number };
     family: Family;
     /** Length in seconds; must be at least 0.01. */
     duration: number;
