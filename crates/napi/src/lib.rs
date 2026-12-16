@@ -17,8 +17,8 @@
 #![deny(missing_docs)]
 
 use media_synthesis::{
-    DrumPattern, Family, Instrument, InstrumentSpec, PhraseNote, SfxMix, SfxSpec, instrument_preset, instrument_preset_names,
-    pattern_preset, pattern_preset_names, preset, preset_names,
+    DrumPattern, Family, Instrument, InstrumentSpec, Material, PhraseNote, SfxMix, SfxSpec, instrument_preset,
+    instrument_preset_names, pattern_preset, pattern_preset_names, preset, preset_names,
 };
 use media_types::SAMPLE_RATE;
 use wae::{CallContext, Env, Error, JsValue, Result, function, register_module};
@@ -57,6 +57,17 @@ fn list_families(ctx: CallContext) -> Result<JsValue> {
     let array = ctx.env().array_with_length(Family::ALL.len())?;
     for (index, family) in Family::ALL.iter().enumerate() {
         array.set_element(index as u32, ctx.env().string(family.as_str())?)?;
+    }
+    Ok(array)
+}
+
+/// Every contact material name, in upstream contract order. `neutral` is the
+/// undeclared material and renders the family's own waveform.
+#[function(js_name = "listMaterials")]
+fn list_materials(ctx: CallContext) -> Result<JsValue> {
+    let array = ctx.env().array_with_length(Material::ALL.len())?;
+    for (index, material) in Material::ALL.iter().enumerate() {
+        array.set_element(index as u32, ctx.env().string(material.as_str())?)?;
     }
     Ok(array)
 }
@@ -457,6 +468,7 @@ register_module![
     list_presets,
     list_instruments,
     list_families,
+    list_materials,
     list_instrument_presets,
     list_patterns,
     render_sfx,

@@ -24,12 +24,31 @@ export type Family =
     | 'valley-wind'
     | 'stylus';
 
+/**
+ * Contact material for `impact` and `tick`. `neutral` is the undeclared
+ * material and renders the family's own waveform, so leaving it out keeps old
+ * projects byte-identical.
+ */
+export type Material =
+    | 'neutral'
+    | 'wood'
+    | 'metal'
+    | 'glass'
+    | 'stone'
+    | 'cloth'
+    | 'water'
+    | 'paper';
+
 export interface SfxSpec {
     /** Listener-space trajectory. Starts at zero seconds, overrides pan,
      *  interpolates between positions, then holds. Distance is in metres. */
     path?: Array<{ at: number; pan: number; distance: number }>;
     /** Stylus-only gains (0–1). Omitted components are at unity. */
     layers?: { contact?: number; rebound?: number; surface?: number };
+    /** Contact material, `impact` and `tick` only. Each material owns its
+     *  partial ratios, ring length and noise cutoff; `brightness` still scales
+     *  the noise on top. Anything else rejects as `invalid_input`. */
+    material?: Material;
     /** Room the source stands in. Omitted keeps the legacy direct-plus-fixed
      *  reflection waveform; declared, three early reflections follow the
      *  geometry of `size` (0–1) and `damp` (0–1, 1 is fully absorbing). */
@@ -277,6 +296,11 @@ export function listInstruments(): string[] {
  *  from the native core, so it cannot drift from the parseable names. */
 export function listFamilies(): Family[] {
     return native.listFamilies() as Family[];
+}
+
+/** Every contact material, in upstream contract order (`neutral` first). */
+export function listMaterials(): Material[] {
+    return native.listMaterials() as Material[];
 }
 
 /** Every shipped instrument preset name. */
