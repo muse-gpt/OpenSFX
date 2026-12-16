@@ -3,6 +3,7 @@
   "cli.cmd.list": "List the shipped sound-effect presets",
   "cli.cmd.render": "Render one preset to a WAV (positional: <preset> <out.wav>)",
   "cli.cmd.mix": "Sum several sound-effect layers onto one WAV, each at its own offset (positional: <mix.json> <out.wav>)",
+  "cli.cmd.console": "Mix rendered stems through the console, with tracks, buses, EQ, sends and sidechain (positional: <mix.json> <out.wav>)",
   "cli.cmd.pack": "Render a whole catalogue (sfx, instrument or pattern) into a directory and write manifest.json with sizes and fingerprints (positional: <dir>)",
   "cli.cmd.instruments": "List the playable instruments",
   "cli.cmd.instrument": "Render one instrument preset to a WAV (positional: <preset> <out.wav>)",

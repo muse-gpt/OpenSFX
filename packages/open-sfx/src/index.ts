@@ -182,6 +182,130 @@ export function renderMix(mix: SfxMix, out: string): RenderedMix {
     return native.renderMix({ spec: JSON.stringify(mix), out });
 }
 
+/**
+ * One already rendered stereo stem placed into a console mix. The console
+ * mixes assets, it never synthesizes — write the stem first (for instance with
+ * `renderMix`) and point `src` at the file.
+ */
+export interface StemSpec {
+    src: string;
+    /** Track to process the stem on; omitted feeds the master with no processing. */
+    track?: string;
+    /** Placement in seconds, default 0; must sit inside `duration`. */
+    at?: number;
+    /** Playback length in seconds; omitted plays to the end of the file. */
+    duration?: number;
+    /** Seconds skipped at the head of the file, default 0. */
+    offset?: number;
+    /** Linear gain, 0..=4, default 1. */
+    volume?: number;
+    /** Fade-in and fade-out lengths in seconds, default 0. */
+    fadeIn?: number;
+    fadeOut?: number;
+}
+
+/** Dry sidechain: another track's level pulls this one down. */
+export interface MixDuck {
+    /** Trigger track, which must be declared in the same mix. */
+    track: string;
+    /** Maximum attenuation in dB, 0..=24. */
+    depth: number;
+}
+
+/**
+ * One console track. Every range is the upstream console's own: a value
+ * outside it rejects instead of being clamped.
+ */
+export interface MixTrackSpec {
+    name: string;
+    /** Linear fader, 0..=4, default 1. */
+    gain?: number;
+    /** Balance, -1 left to 1 right, default centered. */
+    pan?: number;
+    /** Absolute gain points as `[seconds, value]`, strictly increasing. */
+    gainPoints?: Array<[number, number]>;
+    /** Absolute pan points as `[seconds, value]`, strictly increasing. */
+    panPoints?: Array<[number, number]>;
+    /** Room send, 0..=1, default 0. */
+    send?: number;
+    /** Tap the send before the fader and sidechain. */
+    preFader?: boolean;
+    /** Dry sidechain from another track. */
+    duck?: MixDuck;
+    /** Target bus, default `master`. */
+    bus?: string;
+    /** Low shelf at 220 Hz and high shelf at 4 kHz, in dB, each -24..=24. */
+    eq?: [number, number];
+    /** Delay compensation in milliseconds, -1000..=1000. */
+    delayMs?: number;
+}
+
+/** One intermediate bus between the tracks and the master. */
+export interface MixBusSpec {
+    name: string;
+    /** Parent bus or `master`, default `master`. */
+    parent?: string;
+    /** Linear gain, 0..=4, default 1. */
+    gain?: number;
+    /** This bus's own room send, 0..=1, default 0. */
+    send?: number;
+    /** This bus's room size, 0..=1. */
+    size?: number;
+    /** This bus's room RT60 in seconds, 0.05..=8. */
+    tail?: number;
+}
+
+/**
+ * A console mixdown of rendered stems. Unlike {@link SfxMix}, which sums
+ * designed layers into one sound, this is the mixing surface: stems are placed
+ * on tracks, tracks carry faders, pan automation, two shelf EQs, room sends, a
+ * dry sidechain and a target bus, and buses nest under the master.
+ */
+export interface ConsoleMixSpec {
+    /** Sample rate; omitted uses the project default. */
+    sampleRate?: number;
+    /** Mix length in seconds, at most 600. */
+    duration: number;
+    /** Stems to place, at most 64. */
+    stems: StemSpec[];
+    /** Tracks; every declared track must own at least one stem, at most 32. */
+    tracks?: MixTrackSpec[];
+    /** Buses, at most 16. */
+    buses?: MixBusSpec[];
+    /** Shared room size, 0..=1. */
+    size?: number;
+    /** Shared room RT60 in seconds, 0.05..=8. */
+    tail?: number;
+}
+
+export interface RenderedConsole {
+    out: string;
+    bytes: number;
+    /** FNV-1a of the written WAV bytes; equal declarations produce equal ids. */
+    fingerprint: string;
+    stems: number;
+    tracks: number;
+    buses: number;
+    /** Length of the written mix in seconds. */
+    seconds: number;
+    sampleRate: number;
+}
+
+/**
+ * Mixes rendered stems through the console and writes one WAV at `out`.
+ *
+ * Faders, pan automation, the two shelf EQs, room sends, the dry sidechain and
+ * the buses all run in the upstream `media.audio` console, so this surface owns
+ * no DSP and no defaults beyond the declared ones. An undeclared track, a track
+ * without stems, an unknown or cyclic bus parent, an out-of-range fader, pan,
+ * send, shelf, delay or sidechain, and a stem that starts outside the mix or
+ * runs past it all throw with an `invalid_input:`-prefixed error before a file
+ * appears.
+ */
+export function renderConsole(spec: ConsoleMixSpec, out: string): RenderedConsole {
+    return native.renderConsole({ spec: JSON.stringify(spec), out });
+}
+
 /** Native library version, used by hosts to verify the binary. */
 export function nativeVersion(): string {
     return native.version();

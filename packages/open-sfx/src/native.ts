@@ -61,6 +61,22 @@ export interface RenderMixResult {
     };
 }
 
+export interface RenderConsoleResult {
+    out: string;
+    bytes: number;
+    fingerprint: string;
+    /** Stems the declaration placed. */
+    stems: number;
+    /** Tracks that processed them. */
+    tracks: number;
+    /** Intermediate buses the tracks fed. */
+    buses: number;
+    /** Length of the written mix in seconds. */
+    seconds: number;
+    /** Sample rate the mix ran at. */
+    sampleRate: number;
+}
+
 export interface NativeBinding {
     version(): string;
     listPresets(): string[];
@@ -71,6 +87,7 @@ export interface NativeBinding {
     listPatterns(): string[];
     renderSfx(options: { preset?: string; spec?: string; out: string }): RenderSfxResult;
     renderMix(options: { spec: string; out: string }): RenderMixResult;
+    renderConsole(options: { spec: string; out: string }): RenderConsoleResult;
     renderInstrument(options: { preset?: string; spec?: string; out: string }): RenderInstrumentResult;
     renderPhrase(options: { spec: string; out: string }): RenderPhraseResult;
     renderPattern(options: { preset?: string; spec?: string; out: string }): RenderPatternResult;

@@ -371,6 +371,55 @@ fn render_mix(ctx: CallContext) -> Result<JsValue> {
     json_to_js(ctx.env(), &value)
 }
 
+/// Mixes rendered stems through the mixing console into a WAV file.
+///
+/// Argument: `{ out: string, spec: string }` — spec JSON is the upstream
+/// `ConsoleMixSpec` shape with JS-style camelCase keys, `{ duration, stems:
+/// [{ src, track?, at?, duration?, offset?, volume?, fadeIn?, fadeOut? }],
+/// tracks?: [{ name, gain?, pan?, gainPoints?, panPoints?, send?, preFader?,
+/// duck?: { track, depth }, bus?, eq?: [low, high], delayMs? }], buses?:
+/// [{ name, parent?, gain?, send?, size?, tail? }], sampleRate?, size?,
+/// tail? }`. Every stem is an already rendered stereo WAV, so the console
+/// mixes assets rather than synthesizing: faders, pan automation, the two
+/// shelf EQs, the room sends, the dry sidechain and the buses all run in
+/// `media.audio` and this binding re-implements none of them. A stem that
+/// names an undeclared track, a track without stems, an unknown or cyclic bus
+/// parent, an out-of-range fader, pan, send, shelf, delay or sidechain, and a
+/// stem that runs past the declared length reject with the stable
+/// `invalid_input:` prefix before anything is written. The report counts what
+/// the declaration asked for and the length that actually landed.
+#[function(js_name = "renderConsole")]
+fn render_console(ctx: CallContext) -> Result<JsValue> {
+    let arg = ctx
+        .args()
+        .first()
+        .copied()
+        .ok_or_else(|| Error::new("renderConsole requires an options object"))?;
+    let out = arg.get_named("out")?.as_string()?;
+    let json = optional_string(&arg, "spec")?.ok_or_else(|| {
+        map_domain_error(media_types::Error::invalid_input("renderConsole requires a spec JSON"))
+    })?;
+    let spec: media_render::ConsoleMixSpec = serde_json::from_value(domain_value(&json)?)
+        .map_err(|e| map_domain_error(media_types::Error::invalid_input(format!("console mix: {e}"))))?;
+    prepare_parent(&out)?;
+    let frames = media_render::write_console_mix(&spec, &out).map_err(map_domain_error)?;
+    let written = read_back(&out)?;
+    let rate = spec.sample_rate.unwrap_or(SAMPLE_RATE);
+    json_to_js(
+        ctx.env(),
+        &serde_json::json!({
+            "out": out,
+            "bytes": written.len() as u64,
+            "fingerprint": fnv1a(&written),
+            "stems": spec.stems.len(),
+            "tracks": spec.tracks.len(),
+            "buses": spec.buses.len(),
+            "seconds": frames as f64 / f64::from(rate),
+            "sampleRate": rate,
+        }),
+    )
+}
+
 /// Resolves exactly one of `preset` / `spec` into an upstream [`SfxSpec`].
 ///
 /// Preset lookup and JSON deserialization are the authoritative entries; this
@@ -487,6 +536,7 @@ register_module![
     list_patterns,
     render_sfx,
     render_mix,
+    render_console,
     render_instrument,
     render_phrase,
     render_pattern

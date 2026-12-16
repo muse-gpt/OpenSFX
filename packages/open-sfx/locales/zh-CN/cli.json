@@ -3,6 +3,7 @@
   "cli.cmd.list": "列出内置音效预设",
   "cli.cmd.render": "渲染一个预设为 WAV（位置参数：<preset> <out.wav>）",
   "cli.cmd.mix": "把多层音效各自按偏移叠成一个 WAV（位置参数：<mix.json> <out.wav>）",
+  "cli.cmd.console": "把已渲染的分轨过一遍调音台（轨道、总线、均衡、发送与侧链）后写成 WAV（位置参数：<mix.json> <out.wav>）",
   "cli.cmd.pack": "把某一类目录（音效、乐器或节奏型）全部渲染到目录，并写含大小与指纹的 manifest.json（位置参数：<dir>）",
   "cli.cmd.instruments": "列出可演奏乐器",
   "cli.cmd.instrument": "渲染一个乐器预设为 WAV（位置参数：<preset> <out.wav>）",

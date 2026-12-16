@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 
 import { createCli } from '@wae/commander';
 
+import { registerConsoleCommand } from './commands/console-cmd.js';
 import { registerInstrumentCommand } from './commands/instrument-cmd.js';
 import { registerInstrumentsCommand } from './commands/instruments-cmd.js';
 import { registerListCommand } from './commands/list-cmd.js';
@@ -27,6 +28,7 @@ export function buildSfxCli() {
     registerListCommand(cli);
     registerRenderCommand(cli);
     registerMixCommand(cli);
+    registerConsoleCommand(cli);
     registerPackCommand(cli);
     registerInstrumentsCommand(cli);
     registerInstrumentCommand(cli);
