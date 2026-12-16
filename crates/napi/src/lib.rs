@@ -323,12 +323,15 @@ fn render_sfx(ctx: CallContext) -> Result<JsValue> {
 ///
 /// Argument: `{ out: string, spec: string }` — spec JSON is the upstream
 /// `SfxMix` shape with JS-style camelCase keys, `{ events: [{ at?, family,
-/// duration, ... }] }`, where every event is a full sound-effect spec plus its
-/// own offset in seconds. Layers are summed at their offsets in declaration
-/// order and clamped once at the end, so the same declaration always writes the
-/// same bytes. A negative or non-finite offset, more than 256 events, a mix
-/// longer than 600 seconds or an invalid inner spec rejects with the stable
-/// `invalid_input:` prefix instead of being clamped or trimmed.
+/// duration, ... }], master? }`, where every event is a full sound-effect spec
+/// plus its own offset in seconds and `master` optionally asks for a delivery
+/// loudness and true-peak ceiling. Layers are summed at their offsets in
+/// declaration order and clamped once at the end, so the same declaration
+/// always writes the same bytes. A negative or non-finite offset, more than 256
+/// events, a mix longer than 600 seconds, an out-of-range master or an invalid
+/// inner spec rejects with the stable `invalid_input:` prefix instead of being
+/// clamped or trimmed. The returned `master` object reports what the delivery
+/// actually measured.
 #[function(js_name = "renderMix")]
 fn render_mix(ctx: CallContext) -> Result<JsValue> {
     let arg = ctx
@@ -343,18 +346,29 @@ fn render_mix(ctx: CallContext) -> Result<JsValue> {
     let mix: SfxMix = serde_json::from_value(domain_value(&json)?)
         .map_err(|e| map_domain_error(media_types::Error::invalid_input(format!("mix: {e}"))))?;
     prepare_parent(&out)?;
-    media_render::write_sfx_mix(&mix, &out, SAMPLE_RATE).map_err(map_domain_error)?;
+    let report = media_render::write_sfx_mix(&mix, &out, SAMPLE_RATE).map_err(map_domain_error)?;
     let written = read_back(&out)?;
-    json_to_js(
-        ctx.env(),
-        &serde_json::json!({
-            "out": out,
-            "bytes": written.len() as u64,
-            "fingerprint": fnv1a(&written),
-            "events": mix.events.len(),
-            "seconds": mix.duration_seconds(),
-        }),
-    )
+    let mut value = serde_json::json!({
+        "out": out,
+        "bytes": written.len() as u64,
+        "fingerprint": fnv1a(&written),
+        "events": mix.events.len(),
+        "seconds": mix.duration_seconds(),
+    });
+    if let (Some(report), Some(object)) = (report, value.as_object_mut()) {
+        object.insert(
+            "master".into(),
+            serde_json::json!({
+                "loudness": report.after_lufs,
+                "gain": report.gain_db,
+                "peak": report.peak_db,
+                "trim": report.trim_db,
+                "reduction": report.reduction_db,
+                "limited": report.limited,
+            }),
+        );
+    }
+    json_to_js(ctx.env(), &value)
 }
 
 /// Resolves exactly one of `preset` / `spec` into an upstream [`SfxSpec`].

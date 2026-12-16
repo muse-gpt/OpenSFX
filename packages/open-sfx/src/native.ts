@@ -50,6 +50,15 @@ export interface RenderMixResult {
     events: number;
     /** Length of the mix in seconds, set by the last layer to end. */
     seconds: number;
+    /** Present when the declaration asked for a master. */
+    master?: {
+        loudness: number;
+        gain: number;
+        peak: number;
+        trim: number;
+        reduction: number;
+        limited: number;
+    };
 }
 
 export interface NativeBinding {

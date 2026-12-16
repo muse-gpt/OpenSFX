@@ -37,6 +37,7 @@ export interface Emittable {
     bpm?: number;
     seconds?: number;
     events?: number;
+    master?: { loudness: number };
 }
 
 /** Prints the result, or the stable `invalid_input:`/`io:` message on failure. */
@@ -69,7 +70,8 @@ function describe(result: Emittable): string {
         return ` (${result.bpm} BPM, ${result.seconds.toFixed(2)}s)`;
     }
     if (result.events !== undefined && result.seconds !== undefined) {
-        return ` (${result.events} layers, ${result.seconds.toFixed(2)}s)`;
+        const loudness = result.master ? `, ${result.master.loudness.toFixed(1)} LUFS` : '';
+        return ` (${result.events} layers, ${result.seconds.toFixed(2)}s${loudness})`;
     }
     return '';
 }

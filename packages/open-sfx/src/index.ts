@@ -110,6 +110,36 @@ export interface SfxMixEvent extends SfxSpec {
 }
 
 /**
+ * Delivery master for a mix: normalise to a target loudness, then limit to a
+ * true-peak ceiling. This is not a compressor or an EQ — dynamic processing and
+ * buses stay in the shared console.
+ */
+export interface SfxMaster {
+    /** Target integrated loudness in LUFS, −40..0, default −16. */
+    loudness?: number;
+    /** True-peak ceiling in dBTP, −6..0, default −1. */
+    peak?: number;
+    /** Limiter release in milliseconds, 1..1000, default 80. */
+    release?: number;
+}
+
+/** What a declared master actually measured on the written delivery. */
+export interface MixMasterReport {
+    /** Integrated loudness after the master, in LUFS. */
+    loudness: number;
+    /** Gain applied towards the target, in dB (0 for a silent bus). */
+    gain: number;
+    /** True peak after limiting, in dBTP. */
+    peak: number;
+    /** Static trim added to hold the inter-sample peak under the ceiling, in dB. */
+    trim: number;
+    /** Deepest limiter reduction, in dB (zero or negative). */
+    reduction: number;
+    /** Samples the limiter pulled down. */
+    limited: number;
+}
+
+/**
  * A designed sound: several layers summed onto one track.
  *
  * This is the sound-design composite, not a mixer — layers carry their own
@@ -119,6 +149,8 @@ export interface SfxMixEvent extends SfxSpec {
  */
 export interface SfxMix {
     events: SfxMixEvent[];
+    /** Optional delivery master applied after the sum. */
+    master?: SfxMaster;
 }
 
 export interface RenderedMix {
@@ -130,16 +162,21 @@ export interface RenderedMix {
     events: number;
     /** Length in seconds, set by the last layer to end. */
     seconds: number;
+    /** Present when the declaration asked for a master. */
+    master?: MixMasterReport;
 }
 
 /**
  * Renders a layered mix into a WAV at `out`.
  *
  * Layers are summed at their offsets in declaration order and clamped once at
- * the end, so the same declaration always writes the same bytes. A negative or
- * non-finite offset, more than 256 layers, a mix longer than 600 seconds or an
- * invalid layer throws with an `invalid_input:`-prefixed error instead of being
- * clamped, trimmed or silently dropped.
+ * the end, so the same declaration always writes the same bytes. A declared
+ * `master` then normalises the bus to its target loudness and limits it to the
+ * true-peak ceiling, and the result reports what the delivery measured. A
+ * negative or non-finite offset, more than 256 layers, a mix longer than 600
+ * seconds, an out-of-range master or an invalid layer throws with an
+ * `invalid_input:`-prefixed error instead of being clamped, trimmed or silently
+ * dropped.
  */
 export function renderMix(mix: SfxMix, out: string): RenderedMix {
     return native.renderMix({ spec: JSON.stringify(mix), out });
