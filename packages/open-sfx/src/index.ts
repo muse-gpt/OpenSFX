@@ -227,6 +227,12 @@ export interface InstrumentSpec {
     tone?: number;
     gain?: number;
     pan?: number;
+    /**
+     * Played velocity, 0..1. It shapes the timbre through `tone` and `decay`
+     * (soft hits are darker and shorter) and never scales the level — level is
+     * `gain`. Omitted leaves the hit at its written timbre, and 1 is neutral.
+     */
+    velocity?: number;
 }
 
 /** One groove track: step velocities, 0 is a rest. */
