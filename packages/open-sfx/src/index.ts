@@ -344,7 +344,9 @@ export type Instrument =
     | 'bronze-bell'
     | 'membrane-kick'
     | 'glide-bass'
-    | 'finger-pluck';
+    | 'finger-pluck'
+    /** Three detuned players with a brightness that settles after the attack. */
+    | 'brass-section';
 
 /** One instrument hit; `note` is a MIDI number (A4 = 69). */
 export interface InstrumentSpec {
