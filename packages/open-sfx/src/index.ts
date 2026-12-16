@@ -272,6 +272,12 @@ export interface ConsoleMixSpec {
     tracks?: MixTrackSpec[];
     /** Buses, at most 16. */
     buses?: MixBusSpec[];
+    /**
+     * Delivery master applied after the console: the mix is normalised to the
+     * target loudness and limited to the true-peak ceiling. Omitted leaves the
+     * console output untouched.
+     */
+    master?: SfxMaster;
     /** Shared room size, 0..=1. */
     size?: number;
     /** Shared room RT60 in seconds, 0.05..=8. */
@@ -289,6 +295,8 @@ export interface RenderedConsole {
     /** Length of the written mix in seconds. */
     seconds: number;
     sampleRate: number;
+    /** Present when the declaration asked for a master. */
+    master?: MixMasterReport;
 }
 
 /**
@@ -296,7 +304,9 @@ export interface RenderedConsole {
  *
  * Faders, pan automation, the two shelf EQs, room sends, the dry sidechain and
  * the buses all run in the upstream `media.audio` console, so this surface owns
- * no DSP and no defaults beyond the declared ones. An undeclared track, a track
+ * no DSP and no defaults beyond the declared ones. A declared `master` then
+ * normalises the delivery to its target loudness and limits its true peak, and
+ * the result reports what that measured. An undeclared track, a track
  * without stems, an unknown or cyclic bus parent, an out-of-range fader, pan,
  * send, shelf, delay or sidechain, and a stem that starts outside the mix or
  * runs past it all throw with an `invalid_input:`-prefixed error before a file

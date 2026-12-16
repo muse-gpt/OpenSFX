@@ -378,11 +378,14 @@ fn render_mix(ctx: CallContext) -> Result<JsValue> {
 /// [{ src, track?, at?, duration?, offset?, volume?, fadeIn?, fadeOut? }],
 /// tracks?: [{ name, gain?, pan?, gainPoints?, panPoints?, send?, preFader?,
 /// duck?: { track, depth }, bus?, eq?: [low, high], delayMs? }], buses?:
-/// [{ name, parent?, gain?, send?, size?, tail? }], sampleRate?, size?,
-/// tail? }`. Every stem is an already rendered stereo WAV, so the console
-/// mixes assets rather than synthesizing: faders, pan automation, the two
-/// shelf EQs, the room sends, the dry sidechain and the buses all run in
-/// `media.audio` and this binding re-implements none of them. A stem that
+/// [{ name, parent?, gain?, send?, size?, tail? }], master?: { loudness?,
+/// peak?, release? }, sampleRate?, size?, tail? }`. Every stem is an already
+/// rendered stereo WAV, so the console mixes assets rather than synthesizing:
+/// faders, pan automation, the two shelf EQs, the room sends, the dry sidechain
+/// and the buses all run in `media.audio` and this binding re-implements none of
+/// them. A declared `master` then normalises the delivery to its target loudness
+/// and limits it to the true-peak ceiling, and the report carries what that
+/// actually measured. A stem that
 /// names an undeclared track, a track without stems, an unknown or cyclic bus
 /// parent, an out-of-range fader, pan, send, shelf, delay or sidechain, and a
 /// stem that runs past the declared length reject with the stable
@@ -402,22 +405,33 @@ fn render_console(ctx: CallContext) -> Result<JsValue> {
     let spec: media_render::ConsoleMixSpec = serde_json::from_value(domain_value(&json)?)
         .map_err(|e| map_domain_error(media_types::Error::invalid_input(format!("console mix: {e}"))))?;
     prepare_parent(&out)?;
-    let frames = media_render::write_console_mix(&spec, &out).map_err(map_domain_error)?;
+    let report = media_render::write_console_mix(&spec, &out).map_err(map_domain_error)?;
     let written = read_back(&out)?;
     let rate = spec.sample_rate.unwrap_or(SAMPLE_RATE);
-    json_to_js(
-        ctx.env(),
-        &serde_json::json!({
-            "out": out,
-            "bytes": written.len() as u64,
-            "fingerprint": fnv1a(&written),
-            "stems": spec.stems.len(),
-            "tracks": spec.tracks.len(),
-            "buses": spec.buses.len(),
-            "seconds": frames as f64 / f64::from(rate),
-            "sampleRate": rate,
-        }),
-    )
+    let mut value = serde_json::json!({
+        "out": out,
+        "bytes": written.len() as u64,
+        "fingerprint": fnv1a(&written),
+        "stems": spec.stems.len(),
+        "tracks": spec.tracks.len(),
+        "buses": spec.buses.len(),
+        "seconds": report.frames as f64 / f64::from(rate),
+        "sampleRate": rate,
+    });
+    if let (Some(master), Some(object)) = (report.master, value.as_object_mut()) {
+        object.insert(
+            "master".into(),
+            serde_json::json!({
+                "loudness": master.after_lufs,
+                "gain": master.gain_db,
+                "peak": master.peak_db,
+                "trim": master.trim_db,
+                "reduction": master.reduction_db,
+                "limited": master.limited,
+            }),
+        );
+    }
+    json_to_js(ctx.env(), &value)
 }
 
 /// Resolves exactly one of `preset` / `spec` into an upstream [`SfxSpec`].

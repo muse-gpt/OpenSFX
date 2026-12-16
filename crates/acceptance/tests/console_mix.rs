@@ -4,6 +4,7 @@
 use std::path::Path;
 
 use media_codec::{parse_wav_pcm16, write_wav};
+use media_dsp::{measure_loudness, true_peak_db};
 use media_render::{ConsoleMixSpec, write_console_mix, write_sfx};
 use media_synthesis::{Family, SfxSpec};
 use serde_json::{Value, json};
@@ -47,10 +48,10 @@ fn spec(value: Value) -> ConsoleMixSpec {
 }
 
 fn render(spec: &ConsoleMixSpec, out: &Path) -> (u32, Vec<[f32; 2]>) {
-    let frames = write_console_mix(spec, out.to_str().expect("utf-8 temp path")).expect("console mix");
+    let report = write_console_mix(spec, out.to_str().expect("utf-8 temp path")).expect("console mix");
     let bytes = std::fs::read(out).expect("written wav");
     let wav = parse_wav_pcm16(&bytes).expect("pcm16 wav");
-    assert_eq!(wav.frames.len(), frames, "报告的长度与实际写出的帧数一致");
+    assert_eq!(wav.frames.len(), report.frames, "报告的长度与实际写出的帧数一致");
     (wav.sample_rate, wav.frames)
 }
 
@@ -129,6 +130,49 @@ fn a_fader_a_bus_and_a_sidechain_shape_the_delivery() {
     let after = peak_channel(&ducked_frames, rate, 0.7, 0.95, 0);
     let after_open = peak_channel(&open_frames, rate, 0.7, 0.95, 0);
     assert!((after - after_open).abs() < 0.02, "键声停下之后回到同一电平: {after} vs {after_open}");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn a_declared_master_delivers_the_target_loudness() {
+    let dir = temp_dir("master");
+    let quiet = dir.join("quiet.wav");
+    tone(&quiet, 44_100, 1.0, 440.0, 0.02);
+    let src = quiet.display().to_string();
+    let out = dir.join("mix.wav");
+    let path = out.to_str().expect("utf-8 temp path");
+
+    let plain = spec(json!({ "duration": 1.0, "stems": [{ "src": src.clone() }] }));
+    let report = write_console_mix(&plain, path).expect("plain mix");
+    assert!(report.master.is_none(), "未声明母带就没有报告");
+    let wav = parse_wav_pcm16(&std::fs::read(&out).expect("written wav")).expect("pcm16 wav");
+    assert_eq!(wav.frames.len(), report.frames);
+    let open = peak(&wav.frames, wav.sample_rate, 0.1, 0.9);
+
+    let mastered = spec(json!({
+        "duration": 1.0,
+        "stems": [{ "src": src }],
+        "master": { "loudness": -14.0, "peak": -1.0 },
+    }));
+    let report = write_console_mix(&mastered, path).expect("mastered mix");
+    let master = report.master.expect("声明了母带就有报告");
+    let wav = parse_wav_pcm16(&std::fs::read(&out).expect("written wav")).expect("pcm16 wav");
+    let flat: Vec<f32> = wav.frames.iter().flat_map(|frame| [frame[0], frame[1]]).collect();
+    let loudness = measure_loudness(&flat, 2, wav.sample_rate).integrated_lufs;
+    assert!((loudness - (-14.0)).abs() < 1.0, "交付响度接近目标: {loudness}");
+    assert!(true_peak_db(&flat, 2) <= -0.9, "真峰值压在上限之下");
+    assert!((master.after_lufs - loudness).abs() < 0.1, "报告写的是实测值: {} vs {loudness}", master.after_lufs);
+    assert!(peak(&wav.frames, wav.sample_rate, 0.1, 0.9) > open * 2.0, "母带把安静的总线抬起来");
+
+    let bad = spec(json!({
+        "duration": 1.0,
+        "stems": [{ "src": quiet.display().to_string() }],
+        "master": { "loudness": 6.0 },
+    }));
+    let refused = dir.join("refused.wav");
+    let error = write_console_mix(&bad, refused.to_str().expect("utf-8 temp path")).expect_err("越界母带");
+    assert!(error.to_string().contains("loudness"), "{error}");
+    assert!(!refused.exists(), "被拒的混音不写文件");
     let _ = std::fs::remove_dir_all(&dir);
 }
 

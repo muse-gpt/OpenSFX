@@ -75,6 +75,15 @@ export interface RenderConsoleResult {
     seconds: number;
     /** Sample rate the mix ran at. */
     sampleRate: number;
+    /** Present when the declaration asked for a master. */
+    master?: {
+        loudness: number;
+        gain: number;
+        peak: number;
+        trim: number;
+        reduction: number;
+        limited: number;
+    };
 }
 
 export interface NativeBinding {
