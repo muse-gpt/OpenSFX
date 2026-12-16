@@ -348,7 +348,8 @@ export type Instrument =
     /** Three detuned players with a brightness that settles after the attack. */
     | 'brass-section'
     /** A hollow single-reed voice built from odd harmonics over a breath band. */
-    | 'reed-pipe';
+    | 'reed-pipe'
+    | 'fm-bell';
 
 /** One instrument hit; `note` is a MIDI number (A4 = 69). */
 export interface InstrumentSpec {

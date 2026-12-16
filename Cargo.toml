@@ -18,11 +18,11 @@ wae = { git = "https://github.com/doki-land/wae-framework.git", rev = "f92f818fd
 # The synthesis domain, the scene-free sfx export entry and the shared sample
 # rate live in the media.rs tree. The revision is pinned to a full 40-character
 # commit so this repo builds from exactly one upstream source.
-media-synthesis = { git = "https://github.com/oovm/boost.rs.git", rev = "6eb2e21e3596ab5e2bb8e2f61f03b38e2fdfdd8f" }
-media-render = { git = "https://github.com/oovm/boost.rs.git", rev = "6eb2e21e3596ab5e2bb8e2f61f03b38e2fdfdd8f", default-features = false, features = ["sfx-export"] }
-media-types = { git = "https://github.com/oovm/boost.rs.git", rev = "6eb2e21e3596ab5e2bb8e2f61f03b38e2fdfdd8f" }
-media-dsp = { git = "https://github.com/oovm/boost.rs.git", rev = "6eb2e21e3596ab5e2bb8e2f61f03b38e2fdfdd8f" }
-media-codec = { git = "https://github.com/oovm/boost.rs.git", rev = "6eb2e21e3596ab5e2bb8e2f61f03b38e2fdfdd8f" }
+media-synthesis = { git = "https://github.com/oovm/boost.rs.git", rev = "9f3c4d0fdeead34c0f6fc713c4c35f4ee3ba81d3" }
+media-render = { git = "https://github.com/oovm/boost.rs.git", rev = "9f3c4d0fdeead34c0f6fc713c4c35f4ee3ba81d3", default-features = false, features = ["sfx-export"] }
+media-types = { git = "https://github.com/oovm/boost.rs.git", rev = "9f3c4d0fdeead34c0f6fc713c4c35f4ee3ba81d3" }
+media-dsp = { git = "https://github.com/oovm/boost.rs.git", rev = "9f3c4d0fdeead34c0f6fc713c4c35f4ee3ba81d3" }
+media-codec = { git = "https://github.com/oovm/boost.rs.git", rev = "9f3c4d0fdeead34c0f6fc713c4c35f4ee3ba81d3" }
 
 [profile.release]
 lto = true
